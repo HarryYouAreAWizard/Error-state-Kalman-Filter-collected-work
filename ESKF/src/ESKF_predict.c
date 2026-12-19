@@ -37,7 +37,7 @@ static int predict_nominal_transform_accelerometer(ErrorStateKalmanFilter *self,
     self->acc_meas.pData[2] -= self->acc_bias.pData[2];
 
     // # self.R_att = rotation_matrix_from_quaternion(att)
-    error = quaternion2rotation_matrix(&self->att, &self->R_att); if(error){return error;}
+    quaternion2rotation_matrix(&self->att, &self->R_att); 
 
     // # true_acceleration = R_att @ accelerometer_measurement - self.gravity_vector_unnormalized
     intmedsetup(&self->intmed1, self->R_att.numRows, self->acc_meas.numCols);
@@ -48,7 +48,7 @@ static int predict_nominal_transform_accelerometer(ErrorStateKalmanFilter *self,
 
     helpers2nominal_state(self);
     
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_nominal_position(ErrorStateKalmanFilter *self, float32_t delta_t_acc) {
     /*
@@ -72,14 +72,14 @@ static int predict_nominal_position(ErrorStateKalmanFilter *self, float32_t delt
     if(error){return error;}
 
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 
 }
 static int predict_nominal_velocity(ErrorStateKalmanFilter *self, float32_t delta_t_acc) {
     /*
     vel = vel + true_acceleration * delta_t
 
-    true acceleration found the transfer accelerometer function
+    true acceleration for the transfer accelerometer function
     */
     int error;
     nominal_state2helpers(self);
@@ -93,7 +93,7 @@ static int predict_nominal_velocity(ErrorStateKalmanFilter *self, float32_t delt
     copy_matrix(&self->intmed2, &self->vel);                                        // vel = vel + true_acceleration * delta_t_acc
     
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_nominal_transform_gyroscope(ErrorStateKalmanFilter *self, float32_t *pgyr_meas, float32_t delta_t_gyr, uint8_t gyr_new) {
     /*
@@ -115,11 +115,10 @@ static int predict_nominal_transform_gyroscope(ErrorStateKalmanFilter *self, flo
     // construct quaternion from gyroscope measurement
     error = arm_mat_scale_f32(&self->gyr_meas, delta_t_gyr, &self->rotation_vector);
     if(error){return error;}
-    error = rotation_vector2quaternion(&self->rotation_vector, &self->q_gyr);
-    if(error){return error;}
+    rotation_vector2quaternion(&self->rotation_vector, &self->q_gyr);
     
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_nominal_attitude(ErrorStateKalmanFilter *self) {
     /*
@@ -136,7 +135,7 @@ static int predict_nominal_attitude(ErrorStateKalmanFilter *self) {
     if(error){return error;}
 
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_error_construct_rotated_acceleration_skew_matrix(ErrorStateKalmanFilter *self, float32_t delta_t_acc) {
     /*
@@ -150,8 +149,7 @@ static int predict_error_construct_rotated_acceleration_skew_matrix(ErrorStateKa
     nominal_state2helpers(self);
 
     intmedsetup(&self->intmed1, self->acc_meas.numRows, self->acc_meas.numRows);
-    error = construct_skew_matrix(&self->acc_meas, &self->intmed1);                         // skew matrix
-    if(error){return error;}
+    construct_skew_matrix(&self->acc_meas, &self->intmed1);                         // skew matrix
     intmedsetup(&self->intmed2, self->intmed1.numRows, self->intmed1.numCols);
     error = arm_mat_scale_f32(&self->intmed1, delta_t_acc, &self->intmed2);                          // delta_t_acc * skew matrix
     if(error){return error;}
@@ -160,7 +158,7 @@ static int predict_error_construct_rotated_acceleration_skew_matrix(ErrorStateKa
     if(error){return error;}
     
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_error_construct_gyroscope_rotation_matrix(ErrorStateKalmanFilter *self, float32_t delta_t_gyr) {
     /*
@@ -170,12 +168,12 @@ static int predict_error_construct_gyroscope_rotation_matrix(ErrorStateKalmanFil
     int error;
     nominal_state2helpers(self);
 
-    error = arm_mat_scale_f32(&self->gyr_meas, delta_t_gyr, &self->rotation_vector);         if(error){return error;}
-    error = rotation_vector2rotation_matrix(&self->rotation_vector, &self->R_gyr);  if(error){return error;}
-    error = arm_mat_trans_f32(&self->R_gyr, &self->R_gyr_T);                                 if(error){return error;}
+    error = arm_mat_scale_f32(&self->gyr_meas, delta_t_gyr, &self->rotation_vector); if(error){return error;}
+    rotation_vector2rotation_matrix(&self->rotation_vector, &self->R_gyr);
+    error = arm_mat_trans_f32(&self->R_gyr, &self->R_gyr_T);                         if(error){return error;}
 
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static void predict_error_populate_matrices(ErrorStateKalmanFilter *self, float32_t delta_t_acc, float32_t delta_t_gyr) {
     /*
@@ -253,8 +251,7 @@ static int predict_error_populate_Fx_second_order(ErrorStateKalmanFilter *self, 
     // - R @ skew(acc) @ (I3 - 1/2 skew(omega*delta_t)) delta_t
     intmedsetup(&self->intmed1, 3, 3);
     intmedsetup(&self->intmed2, 3, 3);
-    error = construct_skew_matrix(&self->rotation_vector, &self->intmed1);                      // skew (omega*delta_t)
-    if(error){return error;}
+    construct_skew_matrix(&self->rotation_vector, &self->intmed1);                                       // skew (omega*delta_t)
     error = arm_mat_scale_f32(&self->intmed1, 1/2, &self->intmed2);                                      // 1/2 * skew (omega*delta_t)
     if(error){return error;}
     intmedsetup(&self->intmed1, 3, 3);
@@ -285,7 +282,7 @@ static int predict_error_populate_Fx_second_order(ErrorStateKalmanFilter *self, 
     }
 
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int predict_error_covariance_propagation(ErrorStateKalmanFilter *self) {
     /*
@@ -327,7 +324,7 @@ static int predict_error_covariance_propagation(ErrorStateKalmanFilter *self) {
     if(error){return error;}
 
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 
 int predict(ErrorStateKalmanFilter *self,
@@ -337,17 +334,17 @@ int predict(ErrorStateKalmanFilter *self,
 
     int error;
 
-    error = predict_nominal_transform_accelerometer(self, pacc_meas, delta_t_acc, acc_new);     if(error){return error;}
-    error = predict_nominal_transform_gyroscope(self, pgyr_meas, delta_t_gyr, gyr_new);         if(error){return error;}
-    error = predict_nominal_position(self, delta_t_acc);                                        if(error){return error;}
-    error = predict_nominal_velocity(self, delta_t_acc);                                        if(error){return error;}
-    error = predict_nominal_attitude(self);                                                     if(error){return error;}
-    error = predict_error_construct_rotated_acceleration_skew_matrix(self, delta_t_acc);        if(error){return error;}
-    error = predict_error_construct_gyroscope_rotation_matrix(self, delta_t_gyr);               if(error){return error;}
-            predict_error_populate_matrices(self, delta_t_acc, delta_t_gyr);
-            // predict_error_populate_Fx_second_order(self, delta_t_acc, delta_t_gyr);
-    error = predict_error_covariance_propagation(self);                                         if(error){return error;}
+    error = predict_nominal_transform_accelerometer(self, pacc_meas, delta_t_acc, acc_new); if(error){return error;}
+    error = predict_nominal_transform_gyroscope(self, pgyr_meas, delta_t_gyr, gyr_new);     if(error){return error;}
+    error = predict_nominal_position(self, delta_t_acc);                                    if(error){return error;}
+    error = predict_nominal_velocity(self, delta_t_acc);                                    if(error){return error;}
+    error = predict_nominal_attitude(self);                                                 if(error){return error;}
+    error = predict_error_construct_rotated_acceleration_skew_matrix(self, delta_t_acc);    if(error){return error;}
+    error = predict_error_construct_gyroscope_rotation_matrix(self, delta_t_gyr);           if(error){return error;}
+            predict_error_populate_matrices(self, delta_t_acc, delta_t_gyr);                
+            // predict_error_populate_Fx_second_order(self, delta_t_acc, delta_t_gyr);      
+    error = predict_error_covariance_propagation(self);                                     if(error){return error;}
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 

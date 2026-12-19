@@ -124,16 +124,15 @@ static int update_setup_meas_accelerometer(ErrorStateKalmanFilter *self, float32
     // find the normalized expected gravity vector by rotating with inverse attitude
     intmedsetup(&self->intmed1, 4, 1);
     quaternion_inverse(&self->att, &self->intmed1);
-    error = rotate_vector(
+    rotate_vector(
         &self->gravity_vector_normalized, 
         &self->intmed1, // inverse of attitude
         &self->expected_gravity_normalized);
-    if(error){return error;}
     
     // setup H jacobian
     update_setup_meas_accelerometer_jacobian(self);
 
-    return 0;
+    return ARM_MATH_SUCCESS;
  
 }
 static int update_setup_meas_magnetometer(ErrorStateKalmanFilter *self, float32_t *pmag_meas) {
@@ -165,16 +164,15 @@ static int update_setup_meas_magnetometer(ErrorStateKalmanFilter *self, float32_
     // find normalized expected magnetic field vector by rotating with inverse attitude
     intmedsetup(&self->intmed1, 4, 1);
     quaternion_inverse(&self->att, &self->intmed1);
-    error = rotate_vector(
+    rotate_vector(
         &self->magnetic_vector_normalized,
         &self->intmed1, // inverse of attitude
         &self->expected_magnetic_field_normalized);
-    if(error){return error;}
 
     // setup H jacobian
    update_setup_meas_magnetometer_jacobian(self);
     
-   return 0;
+   return ARM_MATH_SUCCESS;
 }
 static int update_setup_meas(ErrorStateKalmanFilter *self,
     float32_t *pgns_meas, float32_t *pbar_meas, 
@@ -200,7 +198,7 @@ static int update_setup_meas(ErrorStateKalmanFilter *self,
         if(error){return error;}
     }
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int update_setup_jacobian_resize_and_zeroize(ErrorStateKalmanFilter *self, uint8_t gns_new, uint8_t bar_new, uint8_t acc_new, uint8_t mag_new) {
 
@@ -219,7 +217,7 @@ static int update_setup_jacobian_resize_and_zeroize(ErrorStateKalmanFilter *self
     
     if (obs_dim == 0) {
         // # no update no problem
-        return 0;   
+        return ARM_MATH_SUCCESS;   
     }
     
     // # initialize self.measurement_vector, h, Hx depending on available measurements
@@ -244,7 +242,7 @@ static int update_setup_jacobian_resize_and_zeroize(ErrorStateKalmanFilter *self
     set_zero(&self->S);
     set_zero(&self->innovation);
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static void update_setup_jacobian_place_measurements_and_noise(ErrorStateKalmanFilter *self, uint8_t gns_new, uint8_t bar_new, uint8_t acc_new, uint8_t mag_new) {
     // fill in the measurement vector, h, Hx and V
@@ -352,7 +350,7 @@ static int update_setup_jacobian_X_Q_angular_error(ErrorStateKalmanFilter *self)
 
     helpers2nominal_state(self);
     
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int update_calculate_error_state(ErrorStateKalmanFilter *self) {
     /*
@@ -404,7 +402,7 @@ static int update_calculate_error_state(ErrorStateKalmanFilter *self) {
     // Do not transfer helpers to error state here
 
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int update_calculate_covariance(ErrorStateKalmanFilter *self) {
     /*
@@ -418,19 +416,18 @@ static int update_calculate_covariance(ErrorStateKalmanFilter *self) {
     // # self.covariance = (np.eye(self.covariance.numRows) - self.K @ self.H) @ self.covariance
     intmedsetup(&self->intmed1, self->Kalman_gain.numRows, self->H.numCols);
     intmedsetup(&self->intmed2, self->I9.numRows, self->intmed1.numCols);
+    intmedsetup(&self->intmed3, self->covariance.numCols, self->covariance.numRows);
     error = arm_mat_mult_f32(&self->Kalman_gain, &self->H, &self->intmed1);                               // K @ H
     if (error){return error;}
     error = arm_mat_sub_f32(&self->I9, &self->intmed1, &self->intmed2);                                  // I - K @ H
     if (error){return error;}
-    intmedsetup(&self->intmed1, self->covariance.numCols, self->covariance.numRows);
-    error = arm_mat_mult_f32(&self->intmed2, &self->covariance, &self->intmed1);                          // P = (I - K @ H) @ P
+    error = arm_mat_mult_f32(&self->intmed2, &self->covariance, &self->intmed3);                          // P = (I - K @ H) @ P
     if (error){return error;}
-    error = copy_matrix(&self->intmed1, &self->covariance);
-    if (error){return error;}
-
+    copy_matrix(&self->intmed3, &self->covariance);
+    
     helpers2error_state(self);
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static int update_calculate_covariance_Joseph_form(ErrorStateKalmanFilter *self) {
     /*
@@ -473,7 +470,7 @@ static int update_calculate_covariance_Joseph_form(ErrorStateKalmanFilter *self)
 
     helpers2error_state(self);
     helpers2nominal_state(self);
-    return 0;
+    return ARM_MATH_SUCCESS;
 
 }
 static int update_injection(ErrorStateKalmanFilter *self){
@@ -499,13 +496,12 @@ static int update_injection(ErrorStateKalmanFilter *self){
     
     // # att = att OX att_error
     // # convert angular error to quaternion
-    error = rotation_vector2quaternion(&self->att_error, &self->q_error);
-    if(error){return error;}
+    rotation_vector2quaternion(&self->att_error, &self->q_error);
     // apply attitude errors using hamiltonian product
     intmedsetup(&self->intmed1, self->att.numRows, self->att.numCols);
     hamiltonian_product(&self->att, &self->q_error, &self->intmed1);
-    error = copy_matrix(&self->intmed1, &self->att);
-    if(error){return error;}
+    copy_matrix(&self->intmed1, &self->att);
+
     // renormalize quaternion
     float32_t att_norm = vecnorm(&self->att);
     if (att_norm < DIVISION_BY_ZERO_THRESHOLD) {return ERROR_DIVISION_BY_ZERO;}
@@ -516,7 +512,7 @@ static int update_injection(ErrorStateKalmanFilter *self){
     helpers2nominal_state(self);
     helpers2error_state(self);
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 static void update_reset_fast(ErrorStateKalmanFilter *self) {
     set_zero(&self->error_state);
@@ -548,8 +544,7 @@ static int update_reset_slow_and_precise(ErrorStateKalmanFilter *self) {
 
     // # we need the error to update the covariance, so we reset the state last
     // # self.att_skew_matrix = construct_skew_matrix(self.error_state.attitude)
-    error = construct_skew_matrix(&self->att_error, &self->att_skew_matrix);
-    if(error){return error;}
+    construct_skew_matrix(&self->att_error, &self->att_skew_matrix);
     // # non_zero_entry = I3 - 1/2*skew_matrix
     intmedsetup(&self->intmed1, self->att_skew_matrix.numRows, self->att_skew_matrix.numCols);
     error = arm_mat_scale_f32(&self->att_skew_matrix, 0.5, &self->intmed1);
@@ -560,7 +555,7 @@ static int update_reset_slow_and_precise(ErrorStateKalmanFilter *self) {
     error = arm_mat_sub_f32(&self->I3, &self->intmed1, &self->intmed2);
     if(error){return error;}
     
-    // place the non zero entry
+    // place the non zero entries
     for (int i = 0; i < 3; i++) {
         for (int j = 0; j < 3; j++) {
             set_element(&self->G, i+6, j+6, get_element(&self->intmed2, i, j));
@@ -583,7 +578,7 @@ static int update_reset_slow_and_precise(ErrorStateKalmanFilter *self) {
     
     error_state2helpers(self);
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 int update(ErrorStateKalmanFilter *self,
     float32_t *pgns_meas, float32_t *pbar_meas, 
@@ -592,13 +587,11 @@ int update(ErrorStateKalmanFilter *self,
     uint8_t acc_new, uint8_t mag_new){
 
 
-    mag_new = 0;
-    // acc_new = 0;
     int error;
 
     // no need to run if no measurements available
     if (!gns_new && !bar_new && !acc_new && !mag_new){
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // only use accelerometer if stationary
@@ -636,6 +629,6 @@ int update(ErrorStateKalmanFilter *self,
     error = update_injection(self); if(error){return error;}
             update_reset_fast(self);
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 

@@ -22,41 +22,41 @@ void quaternion_inverse(
     arm_matrix_instance_f32 *pResult);
 
 // rotation operations
-int rotation_product(
+void rotation_product(
     arm_matrix_instance_f32 *pQuatTarget, 
     arm_matrix_instance_f32 *pQuatRotator, 
     arm_matrix_instance_f32 *pResult);
 
-int rotate_vector(
+void rotate_vector(
     arm_matrix_instance_f32 *pVector, 
     arm_matrix_instance_f32 *pQuatRotator, 
     arm_matrix_instance_f32 *pResult);
 
 
 // quaternion <-> rotation matrix
-int rotation_matrix2quaternion(
+void rotation_matrix2quaternion(
     arm_matrix_instance_f32 *pRotation_matrix, 
     arm_matrix_instance_f32 *pQuaternion);
 
-int quaternion2rotation_matrix(
+void quaternion2rotation_matrix(
     arm_matrix_instance_f32 *pQuaternion, 
     arm_matrix_instance_f32 *pRotation_matrix);
 
 // rotation vector ->
-int rotation_vector2quaternion(
+void rotation_vector2quaternion(
     arm_matrix_instance_f32 *pRotation_vector, 
     arm_matrix_instance_f32 *pQuaternion);
 
-int rotation_vector2rotation_matrix(
+void rotation_vector2rotation_matrix(
     arm_matrix_instance_f32 *pRotation_vector, 
     arm_matrix_instance_f32 *pRotation_matrix);
 
 // utility
-int construct_skew_matrix(
+void construct_skew_matrix(
     arm_matrix_instance_f32 *pVector3x3, 
     arm_matrix_instance_f32 *pSkew_matrix);
 
-int quaternion2eulerangles(
+void quaternion2eulerangles(
     arm_matrix_instance_f32 *pQuat, 
     arm_matrix_instance_f32 *pEuler_angles);
 

@@ -108,8 +108,10 @@ int latlonalt_to_xyz_m(const float32_t *pGNSS_latlonalt,
     transformation_matrix.pData[7] =  cosf(phi_LP) * sinf(lambda_LP);
     transformation_matrix.pData[8] =  sinf(phi_LP);
 
-    matmul(&transformation_matrix, &diff, &ENU);
-
+    // matmul(&transformation_matrix, &diff, &ENU);
+    int error;
+    error = arm_mat_mult_f32(&transformation_matrix, &diff, &ENU);
+    if (error){return error;}
     // transfer results to result array
     pResult[0] = ENU.pData[0];
     pResult[1] = ENU.pData[1];
@@ -141,7 +143,7 @@ int latlonalt_to_xyz_m(const float32_t *pGNSS_latlonalt,
     // pResult[1] = north;
     // pResult[2] = d_height;
 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 
 

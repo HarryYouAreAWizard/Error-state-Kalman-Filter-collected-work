@@ -12,6 +12,7 @@ static void init_initialize_matrices_as_zero(ErrorStateKalmanFilter *self) {
 
     matrices set to size 1x1 change shape and dimensions at runtime
     */
+
     init_mat_zeros(&self->pos, 3, 1, self->pos_buffer);
     init_mat_zeros(&self->vel, 3, 1, self->vel_buffer);
     init_mat_zeros(&self->att, 4, 1, self->att_buffer);
@@ -89,6 +90,7 @@ static void init_initialize_matrices_as_zero(ErrorStateKalmanFilter *self) {
     init_mat_zeros(&self->intmed2, 1, 1, self->intmed2_buffer);
     init_mat_zeros(&self->intmed3, 1, 1, self->intmed3_buffer);
     init_mat_zeros(&self->intmed4, 1, 1, self->intmed4_buffer);
+
 }
 static int init_set_reference_vectors(ErrorStateKalmanFilter *self) {
     /*
@@ -113,9 +115,9 @@ static int init_set_reference_vectors(ErrorStateKalmanFilter *self) {
     float32_t norm_magnetic_vector = vecnorm(&self->magnetic_vector_unnormalized);
     if (norm_magnetic_vector < DIVISION_BY_ZERO_THRESHOLD) {return ERROR_DIVISION_BY_ZERO;}
 
-    error = matscale(&self->magnetic_vector_unnormalized, 1.0f / norm_magnetic_vector, &self->magnetic_vector_normalized);
+    error = arm_mat_scale_f32(&self->magnetic_vector_unnormalized, 1.0f / norm_magnetic_vector, &self->magnetic_vector_normalized);
     if(error){return error;}
-    return 0;
+    return ARM_MATH_SUCCESS;
 
 }
 
@@ -204,6 +206,7 @@ int ESKF_init(
     */ 
     int error;
 
+            initialize_quaternion_helpers();
             init_initialize_matrices_as_zero(self); 
             error = init_set_reference_vectors(self); if(error){return error;}
             init_transfer_noise_values(
@@ -214,6 +217,8 @@ int ESKF_init(
                 pmagnetometer_noise, 
                 pbarometer_noise);
             init_populate_matrices(self);
+    
+    // hardcoded noise
     for (int i=0; i<3; i++) {
             self->gyr_nois.pData[i] = 0.01f;
             self->gns_nois.pData[i] = 1.0f;
@@ -221,7 +226,7 @@ int ESKF_init(
             self->mag_nois.pData[i] = 100.0f;
         }
     self->bar_nois.pData[0] = 1.0f; 
-    return 0;
+    return ARM_MATH_SUCCESS;
 }
 
 

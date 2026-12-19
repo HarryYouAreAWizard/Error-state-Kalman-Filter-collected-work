@@ -21,7 +21,7 @@ void set_element(
     arm_matrix_instance_f32 *pMatrix, 
     int row, int col, float32_t value);
 
-int copy_matrix(arm_matrix_instance_f32 *pMatrixA, arm_matrix_instance_f32 *pMatrixB);
+void copy_matrix(arm_matrix_instance_f32 *pMatrixA, arm_matrix_instance_f32 *pMatrixB);
 
 // initialization and resizing
 void mat_init(

@@ -53,7 +53,7 @@ void conjugate_quaternion(
     arm_matrix_instance_f32 *q,
     arm_matrix_instance_f32 *result) {
         // the conjugate of a quaternion q = [w, x, y, z] is given by q* = [w, -x, -y, -z]
-        result->pData[0] = q->pData[0]; // w
+        result->pData[0] =  q->pData[0]; // w
         result->pData[1] = -q->pData[1]; // x
         result->pData[2] = -q->pData[2]; // y
         result->pData[3] = -q->pData[3]; // z
@@ -67,7 +67,7 @@ void quaternion_inverse(
     }
 
 // rotation operations
-int rotation_product(
+void rotation_product(
     arm_matrix_instance_f32 *pQuatTarget, 
     arm_matrix_instance_f32 *pQuatRotator, 
     arm_matrix_instance_f32 *pResult) {
@@ -77,10 +77,9 @@ int rotation_product(
         quaternion_inverse(pQuatRotator, &helper_rotation_product_1);
         hamiltonian_product(pQuatRotator, pQuatTarget, &helper_rotation_product_2);
         hamiltonian_product(&helper_rotation_product_2, &helper_rotation_product_1, pResult);
-        return 0;
     }
 
-int rotate_vector(
+void rotate_vector(
     arm_matrix_instance_f32 *pVector, 
     arm_matrix_instance_f32 *pQuatRotator, 
     arm_matrix_instance_f32 *pResult) {
@@ -96,46 +95,43 @@ int rotate_vector(
     set_element(pResult, 0, 0, helper4x1_2.pData[1]);
     set_element(pResult, 1, 0, helper4x1_2.pData[2]);
     set_element(pResult, 2, 0, helper4x1_2.pData[3]);
-    return 0;
 }
 
 
 // quaternion <-> rotation matrix
-int rotation_matrix2quaternion(
+void rotation_matrix2quaternion(
     arm_matrix_instance_f32 *pRotation_matrix, 
     arm_matrix_instance_f32 *pQuaternion) {
         // check sizes of input matrix and quaternion
-        if (pRotation_matrix->numRows != 3 || pRotation_matrix->numCols != 3) {
-            return -1; // error: input rotation matrix must be 3x3
-        }
-        if (pQuaternion->numRows != 4 || pQuaternion->numCols != 1) {
-            return -1; // error: output quaternion must be 4x1
-        }
+        // if (pRotation_matrix->numRows != 3 || pRotation_matrix->numCols != 3) {
+        //     return -1; // error: input rotation matrix must be 3x3
+        // }
+        // if (pQuaternion->numRows != 4 || pQuaternion->numCols != 1) {
+        //     return -1; // error: output quaternion must be 4x1
+        // }
 
         // wrapper for cmsis-dsp rotation matrix to quaternion function
-        arm_rotation2quaternion_f32(pRotation_matrix->pData, pQuaternion->pData, 1);
-        return 0;
+        arm_rotation2quaternion_f32(pRotation_matrix->pData, pQuaternion->pData, 1);   
     }
 
-int quaternion2rotation_matrix(
+void quaternion2rotation_matrix(
     arm_matrix_instance_f32 *pQuaternion, 
     arm_matrix_instance_f32 *pRotation_matrix) {
         // check sizes of input quaternion and output matrix
-        if (pQuaternion->numRows != 4 || pQuaternion->numCols != 1) {
-            return -1; // error: input quaternion must be 4x1
-        }
-        if (pRotation_matrix->numRows != 3 || pRotation_matrix->numCols != 3) {
-            return -1; // error: output rotation matrix must be 3x3
-        }
+        // if (pQuaternion->numRows != 4 || pQuaternion->numCols != 1) {
+        //     return -1; // error: input quaternion must be 4x1
+        // }
+        // if (pRotation_matrix->numRows != 3 || pRotation_matrix->numCols != 3) {
+        //     return -1; // error: output rotation matrix must be 3x3
+        // }
 
         // wrapper for cmsis-dsp quaternion to rotation matrix function
         arm_quaternion2rotation_f32(pQuaternion->pData, pRotation_matrix->pData, 1);
-        return 0;
     }
 
 
 // rotation vector -> 
-int rotation_vector2quaternion(
+void rotation_vector2quaternion(
     arm_matrix_instance_f32 *pRotation_vector, 
     arm_matrix_instance_f32 *pQuaternion) {
     // calculate norm
@@ -159,10 +155,9 @@ int rotation_vector2quaternion(
         pQuaternion->pData[2] = (pRotation_vector->pData[1] / phi) * sin_half_angle; // y
         pQuaternion->pData[3] = (pRotation_vector->pData[2] / phi) * sin_half_angle; // z
     }
-    return 0;
 }
 
-int rotation_vector2rotation_matrix(
+void rotation_vector2rotation_matrix(
     arm_matrix_instance_f32 *pRotation_vector, 
     arm_matrix_instance_f32 *pRotation_matrix) {
 
@@ -186,7 +181,7 @@ int rotation_vector2rotation_matrix(
     if (phi < 1e-6) {
         // If the angle is very small, return the identity matrix
         for (int i = 0; i < 9; i++) {
-            pRotation_matrix->pData[i] = (i % 4 == 0) ? 1.0f : 0.0f; // Identity matrix
+            pRotation_matrix->pData[i] = (i % 4 == 0) ? 1.0f : 0.0f; // 3x3 Identity matrix
         }
     } else {
         float32_t x = pRotation_vector->pData[0];
@@ -216,12 +211,11 @@ int rotation_vector2rotation_matrix(
         pRotation_matrix->pData[7] = t*y*z + s*x;
         pRotation_matrix->pData[8] = t*z*z + c;
     }
-    return 0;
 }
 
 
 // utility
-int construct_skew_matrix(
+void construct_skew_matrix(
     arm_matrix_instance_f32 *pVector3x3, 
     arm_matrix_instance_f32 *pSkew_matrix) {
     // u is a 3x1 vector, skew_matrix is a 3x3 matrix
@@ -240,12 +234,10 @@ int construct_skew_matrix(
     pSkew_matrix->pData[6] = -u_y;
     pSkew_matrix->pData[7] = u_x;
     pSkew_matrix->pData[8] = 0.0f;
-
-    return 0;
 }
 
 
-int quaternion2eulerangles(
+void quaternion2eulerangles(
     arm_matrix_instance_f32 *pQuat, 
     arm_matrix_instance_f32 *pEuler_angles) {
     // convert quaternion to euler angles (roll, pitch, yaw)
@@ -291,7 +283,5 @@ int quaternion2eulerangles(
         pEuler_angles->pData[0] = roll;
         pEuler_angles->pData[1] = pitch;
         pEuler_angles->pData[2] = yaw;
-        
-        return 0;
 }
 

@@ -16,7 +16,7 @@ that the transition from python to C is easier
 // #include <stdio.h>
 // #include "user/logging.h"
 
-// helper states <-> state vectors
+// helper states <-> state vectors 
 void nominal_state2helpers(ErrorStateKalmanFilter *self) {
     /*transfer data from nominal state vector into helpers*/
     self->pos.pData[0] = self->nominal_state.pData[0];

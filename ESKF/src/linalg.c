@@ -48,7 +48,7 @@ void set_element(
         pMatrix->pData[row * pMatrix->numCols + col] = value;
     }
 
-int copy_matrix(arm_matrix_instance_f32 *pMatrixA, arm_matrix_instance_f32 *pMatrixB) {
+void copy_matrix(arm_matrix_instance_f32 *pMatrixA, arm_matrix_instance_f32 *pMatrixB) {
     /*copy from matrix A to matrix B
     matrices must be of equal size
     
@@ -65,8 +65,7 @@ int copy_matrix(arm_matrix_instance_f32 *pMatrixA, arm_matrix_instance_f32 *pMat
     //     }
     // }
     uint32_t total_elements = pMatrixA->numRows * pMatrixA->numCols;
-    arm_copy_f32(pMatrixA->pData, pMatrixB->pData, total_elements);
-    return 0;
+    return arm_copy_f32(pMatrixA->pData, pMatrixB->pData, total_elements);
     // return ARM_MATH_SUCCESS;
 }
 
@@ -121,9 +120,9 @@ int mat_resize(
     arm_matrix_instance_f32 *pMatrix, 
     int newNumRows, int newNumCols) {
     // check if new size is within bounds
-    if (newNumRows > MAXROWS || newNumCols > MAXCOLS) {
-        return -1; // error: new size exceeds maximum allowed
-    }
+    // if (newNumRows > MAXROWS || newNumCols > MAXCOLS) {
+        // return -1; // error: new size exceeds maximum allowed
+    // }
     pMatrix->numRows = newNumRows;
     pMatrix->numCols = newNumCols;
     return 0; // success
@@ -136,9 +135,11 @@ void intmedsetup(
         function to resize and set zero intermediate matrices on the fly
         */ 
         mat_resize(pMatrix, numRows, numCols);
-        set_zero(pMatrix);
+        // set_zero(pMatrix); // <- unnessecay and takes too long.
         return;
     }
+
+
 
 // matrix operations
 
@@ -168,6 +169,9 @@ float32_t vecnorm(arm_matrix_instance_f32 *pVector) {
     arm_sqrt_f32(sum_of_squares, &output);
     return output;
 }
+
+
+// ------------below functions are wrapper for arm functions, and are no longer in use-------------
 
 int matscale(
     arm_matrix_instance_f32 *pMatrix, 

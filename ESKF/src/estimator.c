@@ -18,7 +18,6 @@ int estimator_init(
     int error;
 
     // the quaternion calculations require helper matrices, which must be initialized
-    initialize_quaternion_helpers();
 
     // initialize backups
     init_mat_zeros(&self->nominal_state_backup, 10, 1, self->nominal_state_backup_buffer);
@@ -34,7 +33,7 @@ int estimator_init(
         pbarometer_noise);
     if(error){return error;}
         
-    return 0;       
+    return ARM_MATH_SUCCESS;       
 }
         
 void estimator_set_reference(
@@ -60,7 +59,7 @@ int check_gnss(float32_t *gns_meas, uint8_t gns_new) {
 
     // if already invalid, return invalid
     if (!gns_new) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // we should never move 100 km from initial position
@@ -72,19 +71,19 @@ int check_gnss(float32_t *gns_meas, uint8_t gns_new) {
     float lowerboundz  = -1.0   * 1000.0; // m
 
     if (gns_meas[0] < lowerboundxy || upperboundxy < gns_meas[0]) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
     if (gns_meas[1] < lowerboundxy || upperboundxy < gns_meas[1]) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
     if (gns_meas[2] < lowerboundz || upperboundz < gns_meas[2]) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
     
     // check against 0.0 measurements
 
     if (gns_meas[0] == 0.0 || gns_meas[1] == 0.0 || gns_meas[2] == 0.0) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     return 1;
@@ -93,7 +92,7 @@ int check_gnss(float32_t *gns_meas, uint8_t gns_new) {
 int check_barometer(float32_t *bar_meas, uint8_t bar_new) {
 
     if (!bar_new) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // the atmospheric pressure from 0 to 10 000 km falls from ~100 kPa to 20 kPa. 
@@ -103,7 +102,7 @@ int check_barometer(float32_t *bar_meas, uint8_t bar_new) {
     float lowerbound = 1.0    * 1000.0; // Pa
     // check bounds for pressure (in Pa)
     if (bar_meas[0] < lowerbound || bar_meas[0] > upperbound) { 
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     return 1;
@@ -112,14 +111,14 @@ int check_barometer(float32_t *bar_meas, uint8_t bar_new) {
 int check_accelerometer(float32_t *acc_meas, uint8_t acc_new) {
 
     if (!acc_new) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     float upperbound =  100.0 * GRAVITY; // m/s^2
     float lowerbound = -100.0 * GRAVITY; // m/s^2
     for (int i=0; i<3; i++) {
         if (acc_meas[i] < lowerbound || acc_meas[i] > upperbound) { 
-            return 0;
+            return ARM_MATH_SUCCESS;
         }
     }
     return 1;
@@ -130,7 +129,7 @@ int check_gyroscope(float32_t *gyr_meas, uint8_t gyr_new) {
     TODO check the upper and lower bound
     */
     if (!gyr_new) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // maximum 10 revolutions per second
@@ -139,7 +138,7 @@ int check_gyroscope(float32_t *gyr_meas, uint8_t gyr_new) {
     // check bounds for angular velocity (in rad/s)
     for (int i=0; i<3; i++) {
         if (gyr_meas[i] < lowerbound || gyr_meas[i] > upperbound) { 
-            return 0;
+            return ARM_MATH_SUCCESS;
         }
     }
     return 1;
@@ -151,7 +150,7 @@ int check_magnetometer(float32_t *mag_meas, uint8_t mag_new) {
     It is not clear what the MMC5983MA uses, although the datasheet hints at using Gauss
     */
     if (!mag_new) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // Earth magnetic field seems to not exeed 1.0 Gauss at the surface 
@@ -163,19 +162,19 @@ int check_magnetometer(float32_t *mag_meas, uint8_t mag_new) {
     // check bounds for magnetic field (in Tesla)
     for (int i=0; i<3; i++) {
         if (mag_meas[i] < lowerbound || mag_meas[i] > upperbound) {
-            return 0;
+            return ARM_MATH_SUCCESS;
         }
     }
     
     // check the norm. It should stay relatively constant. If not, then there are other disturbances
     float mag_norm_sq = mag_meas[0]*mag_meas[0] + mag_meas[1]*mag_meas[1] + mag_meas[2]*mag_meas[2];
     if (mag_norm_sq > upperbound*upperbound) { 
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     // in case of 0-measurement 
     if (mag_norm_sq < 0.1) {
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
     return 1;
@@ -213,7 +212,7 @@ int estimate(
 
         // stop early if only to run predict step
         if (enforce_only_predict) {
-            return 0;
+            return ARM_MATH_SUCCESS;
         }
 
         // continue with update, and check measurements beforehand
@@ -223,7 +222,8 @@ int estimate(
 
         // convert GNSS
         if (gns_new) {
-            latlonalt_to_xyz_m(gns_meas, self->lat_ref, self->lon_ref, self->alt_ref, self->gns_meas_local_m);
+            error = latlonalt_to_xyz_m(gns_meas, self->lat_ref, self->lon_ref, self->alt_ref, self->gns_meas_local_m);
+            if (error) {return error;}
         }
 
         // convert barometer
@@ -234,7 +234,7 @@ int estimate(
         error = update(&self->eskf, self->gns_meas_local_m, self->bar_meas_alt_m, acc_meas, mag_meas, gns_new, bar_new, acc_new, mag_new);
         if(error){return error;}
 
-        return 0;
+        return ARM_MATH_SUCCESS;
     }
 
 

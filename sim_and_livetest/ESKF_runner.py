@@ -140,7 +140,7 @@ def run_ESKF_thorugh_data(data, eskf_config):
         bar_new = 1
         acc_new = 1
         gyr_new = 1
-        mag_new = 0
+        mag_new = 1
         
         delta_t_acc = time - previous_acc_time
         previous_acc_time = time
