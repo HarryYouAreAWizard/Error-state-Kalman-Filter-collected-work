@@ -243,7 +243,7 @@ int mattrans(
     arm_matrix_instance_f32 *pResult) {
         // check if result matrix has correct dimensions
         if (pResult->numRows != pMatrix->numCols || pResult->numCols != pMatrix->numRows) {
-            return -1; // error: result matrix has incorrect dimensions
+            return ARM_MATH_SIZE_MISMATCH; // error: result matrix has incorrect dimensions
         }
         // perform matrix transpose using CMSIS-DSP function
         arm_mat_trans_f32(pMatrix, pResult);
@@ -256,12 +256,12 @@ int matinv(
         // check if input matrix is square
         if (pMatrix->numRows != pMatrix->numCols) {
             // uart_log_msg("Matrix inversion error: input matrix is not square\r\n");
-            return -1; // error: input matrix is not square
+            return ARM_MATH_SIZE_MISMATCH; // error: input matrix is not square
         }
         // check if result matrix has correct dimensions
         if (pResult->numRows != pMatrix->numRows || pResult->numCols != pMatrix->numCols) {
             // uart_log_msg("Matrix inversion error: result matrix has incorrect dimensions\r\n");
-            return -1; // error: result matrix has incorrect dimensions
+            return ARM_MATH_SIZE_MISMATCH; // error: result matrix has incorrect dimensions
         }
         // perform matrix inversion using CMSIS-DSP function
         arm_status status = arm_mat_inverse_f32(pMatrix, pResult);
