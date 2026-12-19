@@ -38,7 +38,7 @@ void init_mat_zeros(
     arm_matrix_instance_f32 *pMatrix, 
     int numRows, int numCols, float32_t *data);
 
-int mat_resize(
+void mat_resize(
     arm_matrix_instance_f32 *pMatrix, 
     int newNumRows, int newNumCols);
 

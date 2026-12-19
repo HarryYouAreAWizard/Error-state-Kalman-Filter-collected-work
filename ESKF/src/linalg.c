@@ -116,7 +116,7 @@ void init_mat_zeros(
         // }
     }
 
-int mat_resize(
+void mat_resize(
     arm_matrix_instance_f32 *pMatrix, 
     int newNumRows, int newNumCols) {
     // check if new size is within bounds
@@ -125,7 +125,6 @@ int mat_resize(
     // }
     pMatrix->numRows = newNumRows;
     pMatrix->numCols = newNumCols;
-    return 0; // success
 }
 
 void intmedsetup(
@@ -136,7 +135,6 @@ void intmedsetup(
         */ 
         mat_resize(pMatrix, numRows, numCols);
         // set_zero(pMatrix); // <- unnessecay and takes too long.
-        return;
     }
 
 
@@ -183,7 +181,7 @@ int matscale(
         }
         // perform matrix scaling using CMSIS-DSP function
         arm_mat_scale_f32(pMatrix, scalar, pResult);
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }
 
 int matadd(
@@ -200,7 +198,7 @@ int matadd(
         }
         // perform matrix addition using CMSIS-DSP function
         arm_mat_add_f32(pMatrixA, pMatrixB, pResult);
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }
 
 int matsub(
@@ -217,7 +215,7 @@ int matsub(
         }
         // perform matrix subtraction using CMSIS-DSP function
         arm_mat_sub_f32(pMatrixA, pMatrixB, pResult);
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }
 
 int matmul(
@@ -237,7 +235,7 @@ int matmul(
         }
         // perform matrix multiplication using CMSIS-DSP function
         arm_mat_mult_f32(pMatrixA, pMatrixB, pResult);
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }   
 
 int mattrans(
@@ -249,7 +247,7 @@ int mattrans(
         }
         // perform matrix transpose using CMSIS-DSP function
         arm_mat_trans_f32(pMatrix, pResult);
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }
 
 int matinv(
@@ -271,5 +269,5 @@ int matinv(
             // uart_log_msg("Matrix inversion error: matrix inversion failed\r\n");
             return status; // error: matrix inversion failed (e.g. singular matrix)
         }
-        return 0; // success
+        return ARM_MATH_SUCCESS; // success
     }

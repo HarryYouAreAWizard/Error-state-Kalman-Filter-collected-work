@@ -221,15 +221,15 @@ static int update_setup_jacobian_resize_and_zeroize(ErrorStateKalmanFilter *self
     }
     
     // # initialize self.measurement_vector, h, Hx depending on available measurements
-    error = mat_resize(&self->measurement_vector, obs_dim, 1);                  if(error){return error;}
-    error = mat_resize(&self->h, obs_dim, 1);                                   if(error){return error;}
-    error = mat_resize(&self->Hx, obs_dim, 10);                                 if(error){return error;}
-    error = mat_resize(&self->V, obs_dim, obs_dim);                             if(error){return error;}
-    error = mat_resize(&self->H, self->Hx.numRows, 9);                          if(error){return error;}
-    error = mat_resize(&self->H_T, self->H.numCols, self->H.numRows);           if(error){return error;}
-    error = mat_resize(&self->Kalman_gain, 9, self->h.numRows);                 if(error){return error;}
-    error = mat_resize(&self->S, self->V.numRows, self->V.numCols);             if(error){return error;}
-    error = mat_resize(&self->innovation, self->h.numRows, self->h.numCols);    if(error){return error;}
+    mat_resize(&self->measurement_vector, obs_dim, 1);               
+    mat_resize(&self->h, obs_dim, 1);                                
+    mat_resize(&self->Hx, obs_dim, 10);                              
+    mat_resize(&self->V, obs_dim, obs_dim);                          
+    mat_resize(&self->H, self->Hx.numRows, 9);                       
+    mat_resize(&self->H_T, self->H.numCols, self->H.numRows);        
+    mat_resize(&self->Kalman_gain, 9, self->h.numRows);              
+    mat_resize(&self->S, self->V.numRows, self->V.numCols);          
+    mat_resize(&self->innovation, self->h.numRows, self->h.numCols); 
     
     // zeroize
     set_zero(&self->measurement_vector);
